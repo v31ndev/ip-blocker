@@ -1,0 +1,5 @@
+1.0.5:
+    - Comments in the hosts file with a version and timestamp
+
+PLANNED:
+    - Wiping contents of the hosts file (reseting blocked websites)
