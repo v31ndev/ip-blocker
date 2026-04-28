@@ -33,7 +33,7 @@ Make sure `hosts.bak` is in the same directory as the executable and select the 
 
 ## Notes
 
-* **This project was originally created on 20.12.2025 and 21.12.2025; I'm uploading it to GitHub just for archival purposes**
+* **This project was originally created in 2025; I'm uploading it to GitHub just for archival purposes**
 
 ### **⚠ DISCLAIMER! ⚠**
 
