@@ -1,7 +1,9 @@
 #include <windows.h>
+#include <stdio.h>
+#include "chckadmin.h"
 #include "debug_msg.h"
 
-// Returns 1 if the program is running with Administrator privileges, 0 if not
+/* Returns 1 if the program is running with Administrator privileges, 0 if not */
 int IsUserAdmin() {
     BOOL isAdmin = FALSE;
     HANDLE token = NULL;
@@ -29,7 +31,7 @@ int CheckAdminPrivileges() {
     } else {
         error_message("This program requires Administrator privileges to run.");
         MessageBox(NULL, "This program requires Administrator privileges to run.", "Error", MB_OK | MB_ICONERROR);
-        getchar(); // Wait for user input before closing
+        getchar(); /* Wait for user input before closing */
         return 1;
     }
 }

@@ -1,5 +1,6 @@
 1.0.5:
     - Comments in the hosts file with a version and timestamp
 
-PLANNED:
-    - Wiping contents of the hosts file (reseting blocked websites)
+1.1.0:
+    - Added a selection menu
+    - The program can restore the default hosts file -> no blocked IP's

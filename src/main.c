@@ -1,24 +1,18 @@
-/*
-    ADD:
-    - Removing blocked sites - clearing the hosts file
-    - Backup of the hosts file
-*/
-
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include <ctype.h>
+#include <string.h>
+
+#include "utils.h"
 #include "chckadmin.h"
-
-#define CLEAN_KEYBOARD_BUFFER while (getchar() != '\n')
-#define VERSION "1.0.5"
-
-char* current_time(void);
+#include "debug_msg.h"
 
 int main() {
     /* PROGRAM INFO */
     printf("IP Blocker\n");
     printf("Version: %s\n", VERSION);
-    printf("Made by v31ndev\n");
+    printf("Made by v31ndev, 2025\n");
 
     new_paragraph();
 
@@ -27,6 +21,7 @@ int main() {
     warning_message("The author is not responsible for any damage caused by this program.");
     warning_message("This program must be run as Administrator.");
     printf("\nContinue?\n[Y]es / [N]o: ");
+
     char choice = tolower(getchar());
     if (choice == 'n') {
         info_message("Exiting program...\n");
@@ -36,76 +31,95 @@ int main() {
         error_message("Invalid choice. Exiting program...\n");
         return 1;
     }
-    CLEAN_KEYBOARD_BUFFER;
-
-    new_paragraph();
+    CLEAR_KEYBOARD_BUFFER;
 
     /* CHECKING FOR ADMIN PRIVILEGES */
     info_message("Checking if running with Administrator privileges...");
-    if(CheckAdminPrivileges() == 1)
+    if(CheckAdminPrivileges())
         return 1;
 
     new_paragraph();
 
-    /* OPENING SITES.TXT - SITES TO BLOCK */
-    info_message("Attempting to open \"sites.txt\" file...");
-    FILE *fr; /* "sites.txt" -> read file */
-    
-    if ((fr = fopen("sites.txt", "r")) == NULL) {
-        error_message("Could not open \"sites.txt\" file.");
-        getchar(); // Wait for user input before closing
-        return 1;
-    }
-    ok_message("\"sites.txt\" opened successfully.");
+    /* SELECTION MENU */
+    printf("Choose an action:\n");
+    printf("1.\tBlock sites using \"sites.txt\"\n");
+    printf("2.\tReset all blocked sites\n");
+    printf("Your choice: ");
+    choice = getchar();
 
     new_paragraph();
 
-    /* OPENING HOSTS FILE */
-    info_message("Attempting to open hosts file...");
-    FILE *fa; /* hosts file -> append file */
-    if ((fa = fopen("C:\\Windows\\System32\\drivers\\etc\\hosts", "a")) == NULL) {
-        error_message("Could not open hosts file.");
+    if(choice == '1') {
+
+        if(RestoreHostsToDefault())
+            return 1;
+
+        /* OPENING SITES.TXT - SITES TO BLOCK */
+        info_message("Attempting to open \"sites.txt\"");
+        FILE *fr; /* "sites.txt" -> read file */
+        
+        if ((fr = fopen("sites.txt", "r")) == NULL) {
+            error_message("Could not open \"sites.txt\"");
+            getchar(); /* Wait for user input before closing */
+            return 1;
+        }
+        ok_message("\"sites.txt\" opened successfully.");
+
+        new_paragraph();
+
+        /* OPENING HOSTS FILE */
+        info_message("Attempting to open \"C:\\Windows\\System32\\drivers\\etc\\hosts\" ...");
+        FILE *fa; /* hosts file -> append file */
+        if ((fa = fopen(HOSTS_PATH, "a")) == NULL) {
+            error_message("Could not open \"C:\\Windows\\System32\\drivers\\etc\\hosts\"");
+            fclose(fr);
+            getchar(); /* Wait for user input before closing */
+            return 1;
+        }
+        ok_message("\"C:\\Windows\\System32\\drivers\\etc\\hosts\" file opened successfully.");
+        
+        new_paragraph();
+
+        /* READING SITE BY SITE FROM SITES.TXT AND APPENDING THEM TO THE HOSTS FILE */
+        char site[256];
+        info_message("Reading sites from \"sites.txt\" and appending to hosts file...");
+        fprintf(fa, "\n\n");
+        fprintf(fa, "# v31n's IP Blocker v%s, %s\n", VERSION, current_time());  /* PROGRAM SIGNATURE IN HOSTS FILE */
+        while((fgets(site, sizeof(site), fr)) != NULL) {
+            site[strcspn(site, "\n")] = '\0';
+
+            char message[1024];
+            snprintf(message, sizeof(message), "Blocking site: %s", site);
+            info_message(message);
+
+            char line[1024];
+            snprintf(line, sizeof(line), "127.0.0.1\t%s\n", site);
+            fprintf(fa, "%s", line);
+        }
+        printf("\n");
+        ok_message("All sites from \"sites.txt\" have been blocked successfully.");
+
+        new_paragraph();
+
+        /* CLOSING FILES */
+        info_message("Closing opened files...");
         fclose(fr);
-        getchar(); // Wait for user input before closing
-        return 1;
+        fclose(fa);
+        ok_message("Files closed successfully.");
     }
-    ok_message("hosts file opened successfully.");
-    
-    new_paragraph();
-
-    /* READING SITE BY SITE FROM SITES.TXT AND APPENDING THEM TO THE HOSTS FILE */
-    char site[256];
-    info_message("Reading sites from \"sites.txt\" and appending to hosts file...");
-    fprintf(fa, "\n");
-    fprintf(fa, "# v31n's IP Blocker v%s, %s\n", VERSION, current_time());
-    while((fgets(site, sizeof(site), fr)) != NULL){
-        site[strcspn(site, "\n")] = '\0';
-
-        char message[1024];
-        snprintf(message, sizeof(message), "Blocking site: %s", site);
-        info_message(message);
-
-        char line[1024];
-        snprintf(line, sizeof(line), "127.0.0.1\t%s\n", site);
-        fprintf(fa, "%s", line);
+    else if(choice == '2') {
+        if(RestoreHostsToDefault())
+            return 1;
     }
-    printf("\n");
-    ok_message("All sites from \"sites.txt\" have been blocked successfully.");
-
-    new_paragraph();
-
-    /* CLOSING FILES */
-    info_message("Closing opened files...");
-    fclose(fr);
-    fclose(fa);
-    ok_message("Files closed successfully.");
+    else {
+        error_message("Invalid choice. Exiting program...");
+    }
+    CLEAR_KEYBOARD_BUFFER;
 
     new_paragraph();
 
     /* FLUSHING DNS */
-    info_message("Flushing DNS cache...");
-    system("ipconfig /flushdns");
-    ok_message("DNS cache flushed successfully");
+    FlushDNS();
 
     new_paragraph();
 
@@ -113,15 +127,6 @@ int main() {
     printf("Restart your browser to apply changes\n");
     printf("Program completed successfully\n");
     printf("Press Enter to exit\n");
-    getchar(); // Wait for user input before closing
+    getchar(); /* Wait for user input before closing */
     return 0;
-}
-
-char* current_time(void) {
-    time_t now = time(NULL);
-	struct tm *t = localtime(&now);
-  	char time_string[100];
-
-  	strftime(time_string, sizeof(time_string), "%d.%m.%Y %H:%M:%S", t);
-	return time_string;
 }
